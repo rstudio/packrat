@@ -7,13 +7,20 @@ test_that("with_extlib successfully works with no packages provided", {
   }
 
   orig_libs <- packrat:::getLibPaths()
-  .libPaths(c(file.path(getwd(), "packages"), orig_libs))
+  .libPaths(c(test_path("packages"), orig_libs))
   on.exit(.libPaths(orig_libs), add = TRUE)
 
   expect_identical(packageVersion("bread"), package_version("1.0.0"))
 
+  proj_dir <- withr::local_tempdir()
+
   # don't use packrat::on so we can avoid the initialization step
-  packrat:::setPackratModeOn(auto.snapshot = FALSE, clean.search.path = FALSE)
+  packrat:::setPackratModeOn(
+    project = proj_dir,
+    auto.snapshot = FALSE,
+    clean.search.path = FALSE
+  )
+  withr::defer(if (packrat:::isPackratModeOn()) packrat::off())
 
   expect_identical(
     packrat::with_extlib(expr = packageVersion("bread")),
@@ -21,4 +28,8 @@ test_that("with_extlib successfully works with no packages provided", {
   )
 
   packrat::off()
+})
+
+test_that("with_extlib test does not leave a packrat directory in tests/testthat", {
+  expect_false(dir.exists(test_path("packrat")))
 })
